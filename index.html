@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wave Messenger</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html {
+            width: 100%; height: 100%;
+            background-color: #0f172a; color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+        }
+        .phone-frame {
+            width: 100%; height: 100%;
+            max-width: 480px; margin: 0 auto;
+            position: relative; background: #0b1329;
+            display: flex; flex-direction: column;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        /* شاشة تسجيل الدخول برقم الهاتف الأساسية */
+        #authScreen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0b1329; z-index: 600; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; padding: 30px; text-align: center;
+        }
+        .auth-logo {
+            width: 70px; height: 70px; background: linear-gradient(135deg, #00c6ff, #0072ff);
+            border-radius: 18px; display: flex; justify-content: center; align-items: center;
+            font-size: 36px; font-weight: bold; color: #fff; margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,198,255,0.4);
+        }
+        .auth-inputs { display: flex; gap: 8px; width: 100%; margin: 20px 0; }
+        .auth-inputs select, .auth-inputs input {
+            background: #1e293b; border: 1px solid rgba(255,255,255,0.1);
+            color: #fff; padding: 12px; border-radius: 10px; font-size: 14px; outline: none;
+        }
+        .auth-inputs select { width: 35%; }
+        .auth-inputs input { flex: 1; direction: ltr; text-align: right; }
+        .auth-btn {
+            background: linear-gradient(135deg, #00c6ff, #0072ff); color: #fff;
+            border: none; width: 100%; padding: 14px; border-radius: 10px;
+            font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(0,198,255,0.3);
+        }
+
+        /* الهيدر العلوي */
+        .app-header {
+            background: #111b2d; padding: 15px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .brand-area { display: flex; align-items: center; gap: 10px; }
+        .brand-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, #00c6ff, #0072ff);
+            border-radius: 8px; display: flex; justify-content: center; align-items: center;
+            font-weight: bold; font-size: 18px; color: #fff;
+        }
+        .brand-title { font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #00c6ff, #0072ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header-icons { display: flex; gap: 18px; color: #94a3b8; font-size: 18px; cursor: pointer; align-items: center; }
+
+        /* زر إضافة جهة اتصال علوي مطابق للصورة الأولى */
+        .add-contact-icon-btn {
+            background: #10b981; border: none; color: #fff; width: 32px; height: 32px;
+            border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            font-size: 16px; cursor: pointer; box-shadow: 0 2px 10px rgba(16,185,129,0.3);
+        }
+
+        /* التبويبات العلوية الداخلية */
+        .nav-tabs { display: flex; background: #111b2d; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .tab-item {
+            flex: 1; text-align: center; padding: 12px 0;
+            font-size: 14px; font-weight: 600; color: #94a3b8;
+            cursor: pointer; position: relative;
+        }
+        .tab-item.active { color: #00c6ff; }
+        .tab-item.active::after {
+            content: ''; position: absolute; bottom: 0; left: 20%; right: 20%;
+            height: 3px; background: #00c6ff; border-radius: 3px 3px 0 0;
+        }
+
+        .main-content { flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+        .tab-pane { display: none; width: 100%; height: 100%; overflow-y: auto; }
+        .tab-pane.active { display: flex; flex-direction: column; }
+
+        .chat-list { list-style: none; padding: 10px 0; }
+        .chat-item {
+            display: flex; align-items: center; padding: 12px 16px;
+            gap: 14px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.02);
+        }
+        .chat-item:hover { background: rgba(255,255,255,0.03); }
+        .avatar {
+            width: 50px; height: 50px; border-radius: 50%;
+            background: #1e293b; display: flex; justify-content: center; align-items: center;
+            font-size: 20px; font-weight: bold; color: #00c6ff; position: relative; flex-shrink: 0; overflow: hidden;
+        }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .online-dot { width: 12px; height: 12px; background: #10b981; border: 2px solid #0b1329; border-radius: 50%; position: absolute; bottom: 0; right: 0; }
+        .chat-info { flex: 1; min-width: 0; }
+        .chat-name-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .chat-name { font-size: 15px; font-weight: 700; color: #fff; }
+        .chat-time { font-size: 11px; color: #64748b; }
+        .chat-last-msg { font-size: 13px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* قسم الحالة المحدث مطابق للصورة الثانية */
+        .status-header-section { padding: 15px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; }
+        .status-my-avatar-container {
+            width: 60px; height: 60px; border-radius: 50%; position: relative;
+            border: 2px solid #10b981; display: flex; justify-content: center; align-items: center; overflow: hidden; background: #1e293b;
+        }
+        .status-my-avatar-container img { width: 100%; height: 100%; object-fit: cover; }
+        .status-add-badge {
+            position: absolute; bottom: 0; right: 0; background: #10b981; color: #fff;
+            width: 22px; height: 22px; border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            font-size: 14px; border: 2px solid #0b1329; font-weight: bold;
+        }
+
+        /* نافذة إضافة جهة اتصال منبثقة */
+        #addContactModal {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); z-index: 500; justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-box { background: #111b2d; width: 100%; max-width: 380px; border-radius: 16px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        .modal-box h3 { margin-bottom: 15px; font-size: 18px; color: #fff; }
+        .modal-box input {
+            width: 100%; background: #1e293b; border: 1px solid rgba(255,255,255,0.1);
+            color: #fff; padding: 12px; border-radius: 10px; margin-bottom: 12px; font-size: 14px; outline: none;
+        }
+        .modal-buttons { display: flex; gap: 10px; margin-top: 10px; }
+        .modal-buttons button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
+        .btn-confirm { background: #10b981; color: #fff; }
+        .btn-cancel { background: #1e293b; color: #94a3b8; }
+
+        /* نافذة المحادثة الفردية */
+        #chatRoomView {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0b1329; z-index: 200; flex-direction: column;
+        }
+        .chatroom-header {
+            background: #111b2d; padding: 10px 16px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .chatroom-user { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .chatroom-actions { display: flex; gap: 15px; }
+        .chatroom-actions button { background: none; border: none; color: #00c6ff; font-size: 18px; cursor: pointer; }
+
+        .chatroom-messages {
+            flex: 1; padding: 15px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 10px;
+            background: radial-gradient(circle at center, #0f172a 0%, #080e1a 100%);
+        }
+        .message-bubble {
+            max-width: 75%; padding: 10px 14px; border-radius: 12px;
+            font-size: 13.5px; line-height: 1.4; position: relative; word-wrap: break-word;
+        }
+        .message-bubble.incoming { background: #1e293b; color: #f8fafc; align-self: flex-start; border-bottom-left-radius: 2px; }
+        .message-bubble.outgoing { background: linear-gradient(135deg, #0072ff, #00c6ff); color: #fff; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .message-bubble video, .message-bubble img { width: 100%; max-height: 200px; border-radius: 8px; object-fit: cover; margin-top: 5px; }
+        .msg-time { font-size: 9px; opacity: 0.7; margin-top: 4px; text-align: left; display: block; }
+
+        .chatroom-input-area {
+            background: #111b2d; padding: 10px 15px;
+            display: flex; align-items: center; gap: 10px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .chatroom-input-area input {
+            flex: 1; background: #1e293b; border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px; padding: 10px 15px; color: #fff; font-size: 14px; outline: none;
+        }
+        .media-btn { background: none; border: none; color: #00c6ff; font-size: 20px; cursor: pointer; }
+        .send-btn {
+            background: linear-gradient(135deg, #00c6ff, #0072ff); border: none;
+            width: 40px; height: 40px; border-radius: 50%; color: #fff;
+            display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 16px;
+        }
+
+        /* شاشة الاتصال الحقيقي */
+        #callScreen {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050914; z-index: 300; flex-direction: column; justify-content: space-between;
+            align-items: center; padding: 30px 20px; text-align: center;
+        }
+        .video-call-container {
+            width: 100%; flex: 1; position: relative; background: #000; border-radius: 12px;
+            overflow: hidden; margin: 15px 0; display: flex; justify-content: center; align-items: center;
+        }
+        #localVideoPreview { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        .call-controls { display: flex; gap: 30px; margin-bottom: 20px; }
+        .call-btn { width: 60px; height: 60px; border-radius: 50%; border: none; display: flex; justify-content: center; align-items: center; font-size: 22px; cursor: pointer; }
+        .call-btn.end { background: #ef4444; color: #fff; }
+        .call-btn.mute { background: #1e293b; color: #fff; }
+
+        .bottom-nav {
+            background: #111b2d; height: 65px;
+            display: flex; justify-content: space-around; align-items: center;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .nav-btn { background: none; border: none; color: #64748b; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-weight: 500; }
+        .nav-btn.active { color: #00c6ff; }
+        .nav-btn span.icon { font-size: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+        <!-- شاشة تسجيل الدخول برقم الهاتف -->
+        <div id="authScreen">
+            <div class="auth-logo">W</div>
+            <h2 style="font-size: 22px; margin-bottom: 8px;">مرحباً بك في Wave</h2>
+            <p style="font-size: 13px; color: #94a3b8; margin-bottom: 20px;">أدخل رقم هاتفك لإنشاء حساب وبدء المراسلة</p>
+            <div class="auth-inputs">
+                <select id="countryCodeSelect">
+                    <option value="+964">العراق (+964)</option>
+                    <option value="+966">السعودية (+966)</option>
+                    <option value="+971">الإمارات (+971)</option>
+                    <option value="+20">مصر (+20)</option>
+                </select>
+                <input type="tel" id="phoneNumberInput" placeholder="7700000000">
+            </div>
+            <button class="auth-btn" onclick="registerUserPhone()">تسجيل ودخول 🚀</button>
+        </div>
+
+        <!-- الهيدر الرئيسي مع زر إضافة جهة اتصال (مطابق لصورتك الأولى) -->
+        <div class="app-header">
+            <div class="brand-area">
+                <div class="brand-icon">W</div>
+                <div class="brand-title">Wave</div>
+            </div>
+            <div class="header-icons">
+                <button class="add-contact-icon-btn" onclick="openAddContactModal()" title="جهة اتصال جديدة">👤+</button>
+                <span onclick="alert('بحث في المحادثات')">🔍</span>
+            </div>
+        </div>
+
+        <!-- التبويبات العلوية الداخلية -->
+        <div class="nav-tabs">
+            <div class="tab-item active" onclick="switchInnerTab(0)">الدردشات</div>
+            <div class="tab-item" onclick="switchInnerTab(1)">المكالمات</div>
+            <div class="tab-item" onclick="switchInnerTab(2)">الحالة</div>
+        </div>
+
+        <!-- المحتوى -->
+        <div class="main-content">
+            <!-- تبويب الدردشات -->
+            <div class="tab-pane active" id="paneChats">
+                <ul class="chat-list" id="chatListContainer"></ul>
+            </div>
+
+            <!-- تبويب المكالمات -->
+            <div class="tab-pane" id="paneCalls">
+                <div class="chat-list">
+                    <div class="chat-item">
+                        <div class="avatar">📞<div class="online-dot" style="background:#ef4444;"></div></div>
+                        <div class="chat-info">
+                            <div class="chat-name-row"><span class="chat-name">أحمد محمد</span><span class="chat-time">أمس</span></div>
+                            <div class="chat-last-msg" style="color: #ef4444;">مكالمة فيديو فائتة</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- تبويب الحالة (مطابق لصورتك الثانية) -->
+            <div class="tab-pane" id="paneStatus">
+                <div class="status-header-section" onclick="document.getElementById('statusFileInput').click()">
+                    <div class="status-my-avatar-container" id="myStatusAvatarContainer">
+                        <span style="font-size: 24px;">👤</span>
+                        <div class="status-add-badge">+</div>
+                    </div>
+                    <div style="text-align: right; flex: 1;">
+                        <div style="font-weight: bold; font-size: 15px;">حالتِي</div>
+                        <div style="font-size: 12px; color: #64748b;" id="statusSubText">اضغط لإضافة تحديث للحالة (صورة أو فيديو)</div>
+                    </div>
+                </div>
+                <div style="padding: 15px 15px 5px 15px; font-size: 12px; color: #64748b; text-align: right;">التحديثات الحديثة</div>
+                <div id="statusFeedContainer">
+                    <!-- الحالات المضافة -->
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة إضافة جهة اتصال جديدة (منبثقة) -->
+        <div id="addContactModal">
+            <div class="modal-box">
+                <h3>إضافة جهة اتصال جديدة</h3>
+                <input type="text" id="newContactName" placeholder="اسم الشخص (مثلاً: علي حسن)">
+                <input type="tel" id="newContactPhone" placeholder="رقم الهاتف (مثلاً: 7712345678)" style="direction: ltr; text-align: right;">
+                <div class="modal-buttons">
+                    <button class="btn-confirm" onclick="saveNewContact()">إضافة وبدء دردشة</button>
+                    <button class="btn-cancel" onclick="closeAddContactModal()">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة المحادثة الفردية -->
+        <div id="chatRoomView">
+            <div class="chatroom-header">
+                <div class="chatroom-user" onclick="closeChatRoom()">
+                    <span style="font-size: 20px;">➡️</span>
+                    <div class="avatar" style="width: 36px; height: 36px; font-size: 14px;" id="activeChatAvatar">م</div>
+                    <div>
+                        <div style="font-size: 14px; font-weight: bold;" id="activeChatName">اسم المستخدم</div>
+                        <div style="font-size: 10px; color: #10b981;" id="activeChatPhoneSubtitle">متصل الآن</div>
+                    </div>
+                </div>
+                <div class="chatroom-actions">
+                    <button onclick="startRealCall('audio')">📞</button>
+                    <button onclick="startRealCall('video')">📹</button>
+                </div>
+            </div>
+            
+            <div class="chatroom-messages" id="chatMessagesList"></div>
+
+            <div class="chatroom-input-area">
+                <button class="media-btn" onclick="document.getElementById('mediaFileInput').click()">📎</button>
+                <input type="text" id="messageInputBox" placeholder="اكتب رسالة..." onkeypress="handleMessageKeypress(event)">
+                <button class="send-btn" onclick="sendUserMessage()">➤</button>
+            </div>
+        </div>
+
+        <!-- شاشة الاتصال الحقيقي -->
+        <div id="callScreen">
+            <div style="margin-top: 10px;">
+                <div style="font-size: 13px; color: #00c6ff;" id="callTypeText">مكالمة فيديو حقيقية 📹</div>
+                <div style="font-size: 20px; font-weight: bold;" id="callTargetName">اسم المستخدم</div>
+            </div>
+            <div class="video-call-container">
+                <video id="localVideoPreview" autoplay playsinline muted></video>
+            </div>
+            <div class="call-controls">
+                <button class="call-btn mute" onclick="toggleMuteAudio()">🎤</button>
+                <button class="call-btn end" onclick="endRealCall()">🛑</button>
+            </div>
+        </div>
+
+        <!-- ملفات مخفية للرفع -->
+        <input type="file" id="mediaFileInput" accept="video/*,image/*" style="display:none;" onchange="handleMediaFileSelected(this)">
+        <input type="file" id="statusFileInput" accept="video/*,image/*" style="display:none;" onchange="handleStatusFileSelected(this)">
+
+        <!-- شريط التنقل السفلي -->
+        <div class="bottom-nav">
+            <button class="nav-btn active" onclick="switchBottomNav(0, this)"><span class="icon">💬</span>الدردشات</button>
+            <button class="nav-btn" onclick="switchBottomNav(1, this)"><span class="icon">📞</span>المكالمات</button>
+            <button class="nav-btn" onclick="switchBottomNav(2, this)"><span class="icon">⭕</span>الحالة</button>
+            <button class="nav-btn" onclick="switchBottomNav(3, this)"><span class="icon">👤</span>الملف</button>
+        </div>
+    </div>
+
+    <script>
+        let currentActiveChatId = null;
+        let activeMediaStream = null;
+        let isMuted = false;
+
+        // قائمة المحادثات والجهات
+        let chatsData = [
+            { id: 1, name: "سارة أحمد", phone: "+9647711111111", avatarText: "س", online: true, lastMsg: "أهلاً بك في تطبيق Wave!", time: "10:45 ص", unread: 1, messages: [
+                { sender: 'incoming', type: 'text', text: "مرحباً! تم ربط جهات الاتصال بنجاح.", time: "10:45 ص" }
+            ]},
+            { id: 2, name: "أحمد محمد", phone: "+9647722222222", avatarText: "أ", online: true, lastMsg: "تم إرسال الملف المطلوب.", time: "أمس", unread: 0, messages: [
+                { sender: 'incoming', type: 'text', text: "أهلاً بك، أضف جهات اتصال جديدة وابدأ المراسلة.", time: "أمس" }
+            ]}
+        ];
+
+        // تسجيل الدخول برقم الهاتف
+        function registerUserPhone() {
+            const phone = document.getElementById('phoneNumberInput').value.trim();
+            const code = document.getElementById('countryCodeSelect').value;
+            if(!phone || phone.length < 6) {
+                alert("يرجى إدخال رقم هاتف صحيح للمتابعة.");
+                return;
+            }
+            localStorage.setItem('wave_user_phone', code + phone);
+            document.getElementById('authScreen').style.display = 'none';
+            renderChatsList();
+            alert("تم تسجيل رقم هاتفك (" + code + phone + ") وإنشاء حسابك بنجاح على Wave!");
+        }
+
+        window.onload = function() {
+            if(localStorage.getItem('wave_user_phone')) {
+                document.getElementById('authScreen').style.display = 'none';
+                renderChatsList();
+            }
+        };
+
+        // إدارة النوافذ المنبثقة لإضافة جهة اتصال
+        function openAddContactModal() {
+            document.getElementById('addContactModal').style.display = 'flex';
+        }
+        function closeAddContactModal() {
+            document.getElementById('addContactModal').style.display = 'none';
+            document.getElementById('newContactName').value = '';
+            document.getElementById('newContactPhone').value = '';
+        }
+
+        function saveNewContact() {
+            const name = document.getElementById('newContactName').value.trim();
+            const phone = document.getElementById('newContactPhone').value.trim();
+            if(!name || !phone) {
+                alert("يرجى إدخال اسم ورقم هاتف جهة الاتصال.");
+                return;
+            }
+
+            const newChat = {
+                id: Date.now(),
+                name: name,
+                phone: phone,
+                avatarText: name.charAt(0),
+                online: true,
+                lastMsg: "تمت الإضافة كجهة اتصال جديدة",
+                time: "الآن",
+                unread: 0,
+                messages: [
+                    { sender: 'incoming', type: 'text', text: `مرحباً! تم بدء محادثة جديدة مع ${name} عبر رقم الهاتف (${phone}).`, time: "الآن" }
+                ]
+            };
+
+            chatsData.unshift(newChat);
+            renderChatsList();
+            closeAddContactModal();
+            openChatRoom(newChat.id);
+        }
+
+        // رفع وتفعيل حالة حقيقية (صورة أو فيديو) مطابقة للصورة الثانية
+        function handleStatusFileSelected(input) {
+            if(input.files && input.files[0]) {
+                const file = input.files[0];
+                const url = URL.createObjectURL(file);
+                const isVideo = file.type.startsWith('video');
+
+                const container = document.getElementById('myStatusAvatarContainer');
+                if(isVideo) {
+                    container.innerHTML = `<video src="${url}" style="width:100%; height:100%; object-fit:cover;" autoplay muted loop></video><div class="status-add-badge">✓</div>`;
+                } else {
+                    container.innerHTML = `<img src="${url}" style="width:100%; height:100%; object-fit:cover;"><div class="status-add-badge">✓</div>`;
+                }
+                document.getElementById('statusSubText').innerText = "تم نشر حالتك بنجاح (اضغط لتحديثها)";
+
+                // إضافة الحالة لقائمة التحديثات الحديثة
+                const feed = document.getElementById('statusFeedContainer');
+                feed.innerHTML = `
+                    <div class="chat-item">
+                        <div class="avatar" style="border: 2px solid #10b981;">
+                            ${isVideo ? '🎬' : `<img src="${url}">`}
+                        </div>
+                        <div class="chat-info" style="text-align: right;">
+                            <div class="chat-name">حالتك النشطة</div>
+                            <div class="chat-time">قبل قليل</div>
+                        </div>
+                    </div>
+                `;
+                alert("تم رفع حالتك الجديدة بنجاح على Wave!");
+            }
+        }
+
+        function renderChatsList() {
+            const container = document.getElementById('chatListContainer');
+            container.innerHTML = '';
+            chatsData.forEach(chat => {
+                const li = document.createElement('li');
+                li.className = 'chat-item';
+                li.onclick = () => openChatRoom(chat.id);
+                li.innerHTML = `
+                    <div class="avatar">${chat.avatarText}${chat.online ? '<div class="online-dot"></div>' : ''}</div>
+                    <div class="chat-info">
+                        <div class="chat-name-row"><span class="chat-name">${chat.name}</span><span class="chat-time">${chat.time}</span></div>
+                        <div class="chat-last-msg">${chat.lastMsg}</div>
+                    </div>
+                    ${chat.unread > 0 ? `<div class="badge" style="background:#00c6ff; color:#0b1329; padding:2px 6px; border-radius:10px; font-size:11px;">${chat.unread}</div>` : ''}
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        function switchInnerTab(index) {
+            const tabs = document.querySelectorAll('.tab-item');
+            const panes = document.querySelectorAll('.tab-pane');
+            tabs.forEach((t, i) => {
+                t.classList.toggle('active', i === index);
+                panes[i].classList.toggle('active', i === index);
+            });
+        }
+
+        function switchBottomNav(index, btn) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            if(index === 3) {
+                alert("حسابك مسجل برقم الهاتف: " + (localStorage.getItem('wave_user_phone') || 'غير محدد'));
+            } else {
+                switchInnerTab(index);
+            }
+        }
+
+        function openChatRoom(chatId) {
+            currentActiveChatId = chatId;
+            const chat = chatsData.find(c => c.id === chatId);
+            document.getElementById('activeChatName').innerText = chat.name;
+            document.getElementById('activeChatAvatar').innerText = chat.avatarText;
+            document.getElementById('activeChatPhoneSubtitle').innerText = chat.phone || "متصل الآن";
+            chat.unread = 0;
+            renderChatsList();
+            renderMessages(chat);
+            document.getElementById('chatRoomView').style.display = 'flex';
+        }
+
+        function closeChatRoom() {
+            document.getElementById('chatRoomView').style.display = 'none';
+            currentActiveChatId = null;
+        }
+
+        function renderMessages(chat) {
+            const msgList = document.getElementById('chatMessagesList');
+            msgList.innerHTML = '';
+            chat.messages.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = `message-bubble ${msg.sender}`;
+                if(msg.type === 'video') {
+                    div.innerHTML = `<video src="${msg.url}" controls></video><span class="msg-time">${msg.time}</span>`;
+                } else if(msg.type === 'image') {
+                    div.innerHTML = `<img src="${msg.url}"><span class="msg-time">${msg.time}</span>`;
+                } else {
+                    div.innerHTML = `${msg.text}<span class="msg-time">${msg.time}</span>`;
+                }
+                msgList.appendChild(div);
+            });
+            msgList.scrollTop = msgList.scrollHeight;
+        }
+
+        function sendUserMessage() {
+            const input = document.getElementById('messageInputBox');
+            const text = input.value.trim();
+            if(!text || currentActiveChatId === null) return;
+            const chat = chatsData.find(c => c.id === currentActiveChatId);
+            const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            chat.messages.push({ sender: 'outgoing', type: 'text', text: text, time: timeNow });
+            chat.lastMsg = text;
+            chat.time = timeNow;
+            input.value = '';
+            renderMessages(chat);
+            renderChatsList();
+        }
+
+        function handleMessageKeypress(e) {
+            if(e.key === 'Enter') sendUserMessage();
+        }
+
+        function handleMediaFileSelected(input) {
+            if(input.files && input.files[0] && currentActiveChatId !== null) {
+                const file = input.files[0];
+                const url = URL.createObjectURL(file);
+                const chat = chatsData.find(c => c.id === currentActiveChatId);
+                const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const isVideo = file.type.startsWith('video');
+
+                chat.messages.push({
+                    sender: 'outgoing',
+                    type: isVideo ? 'video' : 'image',
+                    url: url,
+                    time: timeNow
+                });
+                chat.lastMsg = isVideo ? "🎬 مقطع فيديو" : "📷 صورة";
+                chat.time = timeNow;
+
+                renderMessages(chat);
+                renderChatsList();
+            }
+        }
+
+        async function startRealCall(type) {
+            const chat = chatsData.find(c => c.id === currentActiveChatId);
+            document.getElementById('callTargetName').innerText = chat ? chat.name : "مستخدم";
+            document.getElementById('callTypeText').innerText = type === 'video' ? "مكالمة فيديو حقيقية 📹" : "مكالمة صوتية حقيقية 📞";
+            document.getElementById('callScreen').style.display = 'flex';
+
+            try {
+                activeMediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: type === 'video',
+                    audio: true
+                });
+                const videoEl = document.getElementById('localVideoPreview');
+                videoEl.srcObject = activeMediaStream;
+            } catch (err) {
+                alert("تعذر الوصول إلى الكاميرا أو الميكروفون، يرجى التحقق من الأذونات.");
+                endRealCall();
+            }
+        }
+
+        function toggleMuteAudio() {
+            if(activeMediaStream) {
+                isMuted = !isMuted;
+                activeMediaStream.getAudioTracks().forEach(track => track.enabled = !isMuted);
+                alert(isMuted ? "تم كتم الصوت" : "تم إلغاء كتم الصوت");
+            }
+        }
+
+        function endRealCall() {
+            if(activeMediaStream) {
+                activeMediaStream.getTracks().forEach(track => track.stop());
+                activeMediaStream = null;
+            }
+            document.getElementById('callScreen').style.display = 'none';
+        }
+
+        renderChatsList();
+    </script>
+</body>
+</html>
